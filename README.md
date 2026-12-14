@@ -114,6 +114,7 @@ The dataset contains the following features:
 - `V1`–`V28`: Anonymized numerical features obtained through PCA transformation.
 - `Amount`: Transaction amount.
 - `Class`: Target variable (0 = Legitimate, 1 = Fraud).
+- `Dataset source`: [Credit Card Fraud Detection - Kaggle](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud)
 
 ### Data Cleaning
 
@@ -434,8 +435,8 @@ The fraudulent transaction verification returned:
 ### 1. Clone Repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
-cd real-time-fraud-detection-mlops
+git clone https://github.com/jeevakpq/intelligent-financial-fraud-detection-mlops.git
+cd intelligent-financial-fraud-detection-mlops
 ```
 
 ### 2. Create Virtual Environment
@@ -528,7 +529,7 @@ The warning relates to a Starlette TestClient dependency deprecation and did not
 ## Repository Structure
 
 ```text
-real-time-fraud-detection-mlops/
+intelligent-financial-fraud-detection-mlops/
 │
 ├── app/
 │   ├── __init__.py
@@ -547,7 +548,7 @@ real-time-fraud-detection-mlops/
 │   └── prediction_logs.csv         # Generated at runtime
 │
 ├── notebooks/
-│   └── 01_business_understanding_and_eda.ipynb
+│   └── 01_fraud_detection_professional_clean.ipynb
 │
 ├── test/
 │   └── test_api.py
