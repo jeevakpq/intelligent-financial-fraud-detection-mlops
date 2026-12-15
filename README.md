@@ -45,51 +45,22 @@ The application is containerized using Docker and includes automated API testing
 
 ## Project Architecture
 
-```text
-                    Transaction Data
-                           |
-                           v
-                 Data Preprocessing & EDA
-                           |
-                           v
-                 Train / Validation / Test
-                           |
-                           v
-                  Model Training & Evaluation
-                           |
-             +-------------+-------------+
-             |             |             |
-             v             v             v
-        Logistic       Random Forest   XGBoost
-       Regression
-             |             |             |
-             +-------------+-------------+
-                           |
-                           v
-                 Validation Model Selection
-                           |
-                           v
-                    Final XGBoost Model
-                           |
-                           v
-                  Model Artifact (.joblib)
-                           |
-                           v
-                 FastAPI Prediction Service
-                           |
-             +-------------+-------------+
-             |                           |
-             v                           v
-      Fraud Probability            Prediction Logging
-             |                           |
-             v                           v
-      Risk Categorization          Monitoring Summary
-                                         |
-                                         v
-                                  Data Drift Detection
-                                    KS Test + PSI
+The following diagram illustrates the end-to-end architecture of the Intelligent Financial Fraud Detection & Risk Scoring System, from transaction ingestion and fraud prediction to risk scoring and model monitoring.
 
-                              Docker Containerization
+```mermaid
+flowchart TB
+    A["Transaction Input"] --> B["Pydantic Validation"]
+    B --> C["Feature Preparation"]
+    C --> D["XGBoost Model"]
+    D --> E["Fraud Probability"]
+    E --> F["Classification"]
+    E --> G["Risk Scoring"]
+    F --> H["JSON Response"]
+    G --> H
+    H --> I["Prediction Logging"]
+    I --> J["Monitoring Summary"]
+    I --> K["KS Test + PSI Drift Detection"]
+    L["Reference Dataset"] --> K
 ```
 
 ## Dataset
