@@ -49,18 +49,41 @@ The following diagram illustrates the end-to-end architecture of the Intelligent
 
 ```mermaid
 flowchart TB
-    A["Transaction Input"] --> B["Pydantic Validation"]
-    B --> C["Feature Preparation"]
-    C --> D["XGBoost Model"]
-    D --> E["Fraud Probability"]
-    E --> F["Classification"]
-    E --> G["Risk Scoring"]
-    F --> H["JSON Response"]
+    A["Transaction Input<br/>Time, V1–V28, Amount"]
+
+    subgraph Docker["Docker Container"]
+        subgraph API["FastAPI Application"]
+            B["Pydantic Validation<br/>TransactionInput"]
+            C["Feature Preparation<br/>Pandas DataFrame"]
+            D["XGBoost Model<br/>fraud_detection_model.joblib"]
+            E["Fraud Probability<br/>predict_proba()"]
+            F["Classification<br/>Saved Threshold"]
+            G["Risk Scoring<br/>Low / Medium / High"]
+            H["Prediction Response<br/>JSON"]
+            I["Prediction Logging<br/>prediction_logs.csv"]
+            J["Monitoring Summary<br/>Prediction Counts & Latency"]
+            K["Drift Detection<br/>KS Test + PSI"]
+        end
+    end
+
+    L["Reference Dataset<br/>reference_data.csv"]
+    M["Production Prediction Logs"]
+    N["Client / Swagger UI<br/>HTTP Response"]
+
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+    E --> G
+    F --> H
     G --> H
-    H --> I["Prediction Logging"]
-    I --> J["Monitoring Summary"]
-    I --> K["KS Test + PSI Drift Detection"]
-    L["Reference Dataset"] --> K
+    H --> N
+    H --> I
+    I --> J
+    I --> M
+    L --> K
+    M --> K
 ```
 
 ## Dataset
