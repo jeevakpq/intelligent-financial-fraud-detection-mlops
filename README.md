@@ -1,3 +1,6 @@
+
+[![Fraud Detection CI](https://github.com/jeevakpq/intelligent-financial-fraud-detection-mlops/actions/workflows/tests.yml/badge.svg)](https://github.com/jeevakpq/intelligent-financial-fraud-detection-mlops/actions/workflows/tests.yml)
+
 # Intelligent Financial Fraud Detection & Risk Scoring System
 
 An end-to-end Machine Learning and MLOps project for detecting potentially fraudulent credit card transactions, generating fraud probability scores, assigning risk levels, serving predictions through a REST API, and monitoring production data for distribution drift.
