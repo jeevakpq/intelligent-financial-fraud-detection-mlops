@@ -45,6 +45,8 @@ The application is containerized using Docker and includes automated API testing
 
 ## Project Architecture
 
+![Intelligent Financial Fraud Detection System Architecture](images/fraud_detection_architecture.png)
+
 The following diagram illustrates the end-to-end architecture of the Intelligent Financial Fraud Detection & Risk Scoring System, from transaction ingestion and fraud prediction to risk scoring and model monitoring.
 
 ```mermaid
