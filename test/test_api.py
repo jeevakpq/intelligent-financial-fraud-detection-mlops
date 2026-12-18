@@ -1,12 +1,12 @@
 from fastapi.testclient import TestClient
 from app.main import app
+import app.main as main
 import pytest
 import pandas as pd
 import numpy as np
 
 # Create a test client
 client = TestClient(app)
-
 
 @pytest.fixture
 def valid_transaction():
@@ -43,8 +43,6 @@ def valid_transaction():
         "Amount": 149.62
     }
 
-
-
 def test_home_endpoint():
 
     response = client.get("/")
@@ -64,8 +62,6 @@ def test_health_endpoint():
         "status": "healthy",
         "model_loaded": True
     }
-
-
 
 def test_predict_legitimate_transaction(
     valid_transaction,
@@ -161,7 +157,6 @@ def test_predict_fraudulent_transaction(tmp_path, monkeypatch):
     # Verify fraud probability exceeds classification threshold
     assert result["fraud_probability"] >= result["threshold"]
 
-
 def test_negative_transaction_amount(valid_transaction):
 
     valid_transaction["Amount"] = -500
@@ -169,7 +164,6 @@ def test_negative_transaction_amount(valid_transaction):
     response = client.post("/predict", json=valid_transaction)
 
     assert response.status_code == 422
-
 
 def test_missing_transaction_feature(valid_transaction):
 
@@ -186,7 +180,6 @@ def test_missing_transaction_feature(valid_transaction):
         error["loc"][-1] == "V14" and error["type"] == "missing"
         for error in error_details
     )
-
 
 def test_invalid_nan_feature(valid_transaction):
 
@@ -212,7 +205,6 @@ def test_infinite_feature_values(valid_transaction, invalid_value):
     response = client.post("/predict", json=valid_transaction)
 
     assert response.status_code == 422
-
 
 def test_predict_high_risk_transaction(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
@@ -304,7 +296,6 @@ def test_monitoring_summary_empty_file(tmp_path, monkeypatch):
     assert result["total_predictions"] == 0
     assert result["message"] == "No prediction history available"
 
-
 def test_monitoring_summary_multiple_latency_values(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
@@ -336,7 +327,6 @@ def test_monitoring_summary_multiple_latency_values(tmp_path, monkeypatch):
     assert result["minimum_prediction_latency_ms"] == 100.0
     assert result["maximum_prediction_latency_ms"] == 300.0
 
-
 def test_monitoring_summary_missing_latency_values(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
@@ -365,9 +355,7 @@ def test_monitoring_summary_missing_latency_values(tmp_path, monkeypatch):
     assert result["minimum_prediction_latency_ms"] == 0.0
     assert result["maximum_prediction_latency_ms"] == 0.0
 
-
 from app.main import app, log_prediction, feature_names
-
 
 def test_log_prediction_creates_csv_with_header(tmp_path, monkeypatch):
 
@@ -406,11 +394,9 @@ def test_log_prediction_creates_csv_with_header(tmp_path, monkeypatch):
 
     print("Production feature logging test passed!")
 
-
 # ============================================================
 # DATA DRIFT MONITORING API TESTS
 # ============================================================
-
 
 def test_drift_monitoring_missing_reference_file(tmp_path, monkeypatch):
 
@@ -421,7 +407,6 @@ def test_drift_monitoring_missing_reference_file(tmp_path, monkeypatch):
     assert response.status_code == 404
 
     assert response.json()["detail"] == "Reference dataset not found."
-
 
 def test_drift_monitoring_missing_production_log(tmp_path, monkeypatch):
 
@@ -448,7 +433,6 @@ def test_drift_monitoring_missing_production_log(tmp_path, monkeypatch):
     assert response.status_code == 404
 
     assert response.json()["detail"] == "Production prediction logs not found."
-
 
 def test_drift_monitoring_insufficient_data(tmp_path, monkeypatch):
 
@@ -490,7 +474,6 @@ def test_drift_monitoring_insufficient_data(tmp_path, monkeypatch):
     assert result["status"] == "insufficient_data"
     assert result["required_records"] == 1000
     assert result["available_records"] == 5
-
 
 def test_drift_monitoring_reference_missing_features(tmp_path, monkeypatch):
 
@@ -535,7 +518,6 @@ def test_drift_monitoring_reference_missing_features(tmp_path, monkeypatch):
         "Reference dataset has missing features."
     )
 
-
 def test_drift_monitoring_production_missing_features(tmp_path, monkeypatch):
 
     monkeypatch.chdir(tmp_path)
@@ -578,7 +560,6 @@ def test_drift_monitoring_production_missing_features(tmp_path, monkeypatch):
     assert response.json()["detail"] == (
         "Production logs have missing transaction features."
     )
-
 
 def test_drift_monitoring_success(tmp_path, monkeypatch):
 
@@ -649,3 +630,165 @@ def test_drift_monitoring_success(tmp_path, monkeypatch):
     assert "psi_score" in first_feature
     assert "psi_status" in first_feature
     assert "drift_detected" in first_feature
+
+# ============================================================
+# SHAP EXPLAINABILITY API TESTS
+# ============================================================
+
+def test_explain_legitimate_transaction(valid_transaction):
+
+    response = client.post(
+        "/explain",
+        json=valid_transaction
+    )
+
+    assert response.status_code == 200
+
+    result = response.json()
+
+    # Verify prediction fields
+    assert result["predicted_class"] == 0
+    assert result["prediction"] == "Legitimate"
+    assert result["risk_category"] == "Low"
+
+    # Verify SHAP explanation fields
+    assert "base_value" in result
+    assert "top_contributing_features" in result
+    assert "features_increasing_fraud_probability" in result
+    assert "features_decreasing_fraud_probability" in result
+
+    assert len(result["top_contributing_features"]) == 10
+
+    # Verify every contribution has the required fields
+    for feature in result["top_contributing_features"]:
+        assert "feature" in feature
+        assert "shap_value" in feature
+        assert np.isfinite(feature["shap_value"])
+
+    print("Legitimate transaction SHAP test passed!")
+
+def test_explain_fraudulent_transaction():
+
+    transaction = {
+        "Time": 74159.0,
+        "V1": -1.5488,
+        "V2": 1.8087,
+        "V3": -0.9535,
+        "V4": 2.2131,
+        "V5": -2.0157,
+        "V6": -0.9135,
+        "V7": -2.3560,
+        "V8": 1.1972,
+        "V9": -1.6784,
+        "V10": -3.5387,
+        "V11": 3.1021,
+        "V12": -3.9934,
+        "V13": -1.9374,
+        "V14": -3.8229,
+        "V15": 0.8310,
+        "V16": -2.4754,
+        "V17": -5.2119,
+        "V18": -0.4139,
+        "V19": 0.9333,
+        "V20": 0.3908,
+        "V21": 0.8551,
+        "V22": 0.7747,
+        "V23": 0.0590,
+        "V24": 0.3432,
+        "V25": -0.4689,
+        "V26": -0.2783,
+        "V27": 0.6259,
+        "V28": 0.3956,
+        "Amount": 76.94
+    }
+
+    response = client.post(
+        "/explain",
+        json=transaction
+    )
+
+    assert response.status_code == 200
+
+    result = response.json()
+
+    # Verify fraud prediction
+    assert result["predicted_class"] == 1
+    assert result["prediction"] == "Fraud"
+    assert result["risk_category"] == "High"
+
+    assert result["fraud_probability"] >= result["threshold"]
+
+    # Verify SHAP explanation
+    assert len(result["top_contributing_features"]) == 10
+
+    assert len(
+        result["features_increasing_fraud_probability"]
+    ) > 0
+
+    assert len(
+        result["features_decreasing_fraud_probability"]
+    ) > 0
+
+    print("Fraudulent transaction SHAP test passed!")
+
+def test_explain_endpoint_shap_unavailable(monkeypatch):
+
+    # Simulate SHAP initialization failure
+    monkeypatch.setattr(main, "explainer", None)
+
+    response = client.post(
+        "/explain",
+        json={
+            "Time": 0.0,
+            "V1": 0.0,
+            "V2": 0.0,
+            "V3": 0.0,
+            "V4": 0.0,
+            "V5": 0.0,
+            "V6": 0.0,
+            "V7": 0.0,
+            "V8": 0.0,
+            "V9": 0.0,
+            "V10": 0.0,
+            "V11": 0.0,
+            "V12": 0.0,
+            "V13": 0.0,
+            "V14": 0.0,
+            "V15": 0.0,
+            "V16": 0.0,
+            "V17": 0.0,
+            "V18": 0.0,
+            "V19": 0.0,
+            "V20": 0.0,
+            "V21": 0.0,
+            "V22": 0.0,
+            "V23": 0.0,
+            "V24": 0.0,
+            "V25": 0.0,
+            "V26": 0.0,
+            "V27": 0.0,
+            "V28": 0.0,
+            "Amount": 0.0
+        }
+    )
+
+    assert response.status_code == 503
+
+    assert response.json()["detail"] == (
+        "SHAP explanation service is unavailable."
+    )
+
+    print("SHAP unavailable handling test passed!")
+
+def test_explain_invalid_transaction(valid_transaction):
+
+    valid_transaction["Amount"] = -100
+
+    response = client.post(
+        "/explain",
+        json=valid_transaction
+    )
+
+    assert response.status_code == 422
+
+    print("SHAP endpoint input validation test passed!")

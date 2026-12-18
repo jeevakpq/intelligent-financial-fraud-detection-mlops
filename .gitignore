@@ -51,10 +51,12 @@ monitoring/prediction_logs_backup.csv
 monitoring/simulated_production_data.csv
 
 # ==========================================
-# Raw datasets
-# Download separately
+# Datasets
+# Download raw dataset separately
+# Generate processed demo data using scripts
 # ==========================================
 data/raw/creditcard.csv
+data/processed/
 
 # ==========================================
 # Python build artifacts
@@ -75,3 +77,5 @@ requirements_backup/
 # ==========================================
 *.sqlite3
 *.db
+# Streamlit secrets
+.streamlit/secrets.toml

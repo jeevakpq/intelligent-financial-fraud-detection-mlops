@@ -8,6 +8,8 @@ import os
 import csv
 from datetime import datetime
 import time
+import shap
+import numpy as np
 
 from app.drift_monitor import (
     generate_drift_report,
@@ -44,6 +46,44 @@ DRIFT_BATCH_SIZE = 1000
 model = artifacts["model"]
 threshold = artifacts["threshold"]
 feature_names = artifacts["feature_names"]
+
+# SHAP explainability configuration
+
+SHAP_BACKGROUND_SIZE = 100
+SHAP_TOP_FEATURES = 10
+
+# Initialize SHAP explainer
+explainer = None
+
+try:
+    logger.info("Initializing SHAP explainer...")
+
+    # Load reference dataset
+    reference_data = pd.read_csv(
+        REFERENCE_DATA_PATH,
+        usecols=feature_names
+    )
+
+    # Select background dataset
+    background_data = reference_data.sample(
+        n=min(SHAP_BACKGROUND_SIZE, len(reference_data)),
+        random_state=42
+    )
+
+    # Initialize TreeExplainer
+    explainer = shap.TreeExplainer(
+        model,
+        data=background_data,
+        feature_perturbation="interventional",
+        model_output="probability"
+    )
+
+    logger.info("SHAP explainer initialized successfully")
+
+except Exception:
+    logger.exception(
+        "SHAP initialization failed. Explanation endpoint unavailable."
+    )
 
 logger.info("Fraud Detection API started successfully")
 logger.info("Trained ML model loaded successfully")
@@ -459,3 +499,123 @@ def monitor_data_drift():
             detail="An error occurred during data drift monitoring."
         ) from error
 
+
+@app.post("/explain")
+def explain_transaction(transaction: TransactionInput):
+
+    if explainer is None:
+        raise HTTPException(
+            status_code=503,
+            detail="SHAP explanation service is unavailable."
+        )
+
+    try:
+        # 1. Convert input transaction into DataFrame
+        transaction_data = transaction.model_dump()
+
+        input_df = pd.DataFrame(
+            [transaction_data],
+            columns=feature_names
+        )
+
+        # 2. Generate fraud prediction
+        fraud_probability = float(
+            model.predict_proba(input_df)[0, 1]
+        )
+
+        predicted_class = int(fraud_probability >= threshold)
+
+        prediction_label = (
+            "Fraud" if predicted_class == 1 else "Legitimate"
+        )
+
+        # 3. Determine risk category
+        if fraud_probability < 0.30:
+            risk_category = "Low"
+        elif fraud_probability < 0.70:
+            risk_category = "Medium"
+        else:
+            risk_category = "High"
+
+        # 4. Generate SHAP explanation
+        shap_explanation = explainer(input_df)
+
+        shap_values = shap_explanation.values[0]
+
+        # 5. Create feature contribution DataFrame
+        contributions = pd.DataFrame({
+            "feature": feature_names,
+            "shap_value": shap_values
+        })
+
+        contributions["absolute_shap"] = (
+            contributions["shap_value"].abs()
+        )
+
+        # 6. Select top contributing features
+        contributions = contributions.sort_values(
+            by="absolute_shap",
+            ascending=False
+        )
+
+        top_features = contributions.head(SHAP_TOP_FEATURES)
+
+        # 7. Separate positive and negative contributions
+        increasing_features = top_features[
+            top_features["shap_value"] > 0
+        ]
+
+        decreasing_features = top_features[
+            top_features["shap_value"] < 0
+        ]
+
+        # 8. Return explanation
+        return {
+            "fraud_probability": round(fraud_probability, 6),
+            "threshold": float(threshold),
+            "predicted_class": predicted_class,
+            "prediction": prediction_label,
+            "risk_category": risk_category,
+
+            "base_value": float(
+                shap_explanation.base_values[0]
+            ),
+
+            "top_contributing_features": [
+                {
+                    "feature": row["feature"],
+                    "shap_value": round(
+                        float(row["shap_value"]), 6
+                    )
+                }
+                for _, row in top_features.iterrows()
+            ],
+
+            "features_increasing_fraud_probability": [
+                {
+                    "feature": row["feature"],
+                    "shap_value": round(
+                        float(row["shap_value"]), 6
+                    )
+                }
+                for _, row in increasing_features.iterrows()
+            ],
+
+            "features_decreasing_fraud_probability": [
+                {
+                    "feature": row["feature"],
+                    "shap_value": round(
+                        float(row["shap_value"]), 6
+                    )
+                }
+                for _, row in decreasing_features.iterrows()
+            ]
+        }
+
+    except Exception as error:
+        logger.exception("Transaction explanation failed")
+
+        raise HTTPException(
+            status_code=500,
+            detail="An error occurred while generating the SHAP explanation."
+        ) from error
