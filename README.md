@@ -5,6 +5,34 @@
 
 An end-to-end Machine Learning and MLOps project for detecting potentially fraudulent credit card transactions, generating fraud probability scores, assigning risk levels, serving predictions through a REST API, and monitoring production data for distribution drift.
 
+## 🚀 Live Application
+
+The Intelligent Financial Fraud Detection & Risk Scoring System is deployed as a cloud-hosted application.
+
+| Component | Deployment | Link |
+|---|---|---|
+| Frontend Dashboard | Streamlit Community Cloud | [Open Live Application](https://intelligent-financial-fraud-detection-mlopsgit-u2ghnk2uyoku5ad.streamlit.app/) |
+| Backend REST API | Render | [Open FastAPI Backend](https://intelligent-financial-fraud-detection-447a.onrender.com/) |
+| Interactive API Documentation | FastAPI Swagger UI | [Explore API Documentation](https://intelligent-financial-fraud-detection-447a.onrender.com/docs) |
+| Source Code | GitHub | [View Repository](https://github.com/jeevakpq/intelligent-financial-fraud-detection-mlops) |
+
+### Cloud Deployment Architecture
+
+- **Frontend:** Streamlit Community Cloud
+- **Backend:** FastAPI hosted on Render
+- **Model:** Trained XGBoost classifier loaded by the backend
+- **Explainability:** SHAP
+- **Containerization:** Docker
+- **Communication:** HTTP REST API
+
+The Streamlit frontend communicates with the deployed FastAPI backend through the `API_BASE_URL` Streamlit secret.
+
+The application provides interactive transaction prediction, fraud probability estimation, risk categorization, SHAP-based explanations, and monitoring dashboards.
+
+**Deployment verification:** The deployed application was tested for backend connectivity, model loading, transaction prediction, explainability, and monitoring.
+
+**Hosting:** Both services use free hosting tiers and are subject to provider resource and availability limitations.
+
 ## Project Overview
 
 Credit card fraud detection is a highly imbalanced classification problem in which fraudulent transactions represent a very small proportion of all transactions.
@@ -30,6 +58,7 @@ The application is containerized using Docker and includes automated API testing
 - Data drift detection using Kolmogorov–Smirnov (KS) tests and Population Stability Index (PSI).
 - Docker containerization.
 - Automated API testing using Pytest.
+- Automated API testing through GitHub Actions on pushes and pull requests.
 
 ## Technology Stack
 
@@ -37,14 +66,20 @@ The application is containerized using Docker and includes automated API testing
 |---|---|
 | Programming | Python |
 | Data Analysis | Pandas, NumPy |
-| Data Visualization | Matplotlib, Seaborn |
+| Data Visualization | Matplotlib, Seaborn, Plotly |
 | Machine Learning | Scikit-learn, XGBoost |
 | Model Persistence | Joblib |
+| Explainable AI | SHAP |
 | API Development | FastAPI, Pydantic, Uvicorn |
-| Statistical Monitoring | SciPy, KS Test, PSI |
+| Frontend Development | Streamlit |
+| Statistical Monitoring | SciPy, KS Test, PSI, Benjamini–Hochberg Correction |
 | Experimentation | Jupyter Notebook |
 | Testing | Pytest, FastAPI TestClient |
-| Deployment | Docker |
+| Containerization | Docker |
+| Backend Deployment | Render |
+| Frontend Deployment | Streamlit Community Cloud |
+| Version Control | Git, GitHub |
+| CI/CD | GitHub Actions |
 
 ## Project Architecture
 
@@ -90,6 +125,29 @@ flowchart TB
     L --> K
     M --> K
 ```
+## End-to-End Application Architecture
+
+The application follows a modular client-server architecture connecting a Streamlit frontend with a FastAPI backend.
+
+### End-to-End Workflow
+
+1. **User Interface:** Users interact with the Streamlit dashboard to select demo transactions and view predictions.
+2. **Transaction Input:** The selected transaction's 30 model input features are sent to the backend through an HTTP REST API request.
+3. **API Processing:** FastAPI validates the transaction input using Pydantic schemas.
+4. **Model Inference:** The trained XGBoost classifier generates a fraud probability score.
+5. **Risk Classification:** The prediction score is compared against the optimized classification threshold to determine the predicted class and risk category.
+6. **Explainability:** SHAP calculates feature contributions to help interpret individual predictions.
+7. **Monitoring:** The backend records prediction information and provides monitoring statistics and feature-level data drift analysis.
+8. **Result Visualization:** Streamlit displays prediction results, risk categories, SHAP explanations, and monitoring information.
+
+### Deployment Architecture
+
+- **Frontend:** Streamlit Community Cloud
+- **Backend:** Render Web Service
+- **API Communication:** HTTP REST API
+- **Containerization:** Docker
+- **Machine Learning Model:** XGBoost
+- **Explainability:** SHAP
 
 ## Dataset
 
@@ -250,15 +308,45 @@ These risk categories are project-defined operational labels, not calibrated fin
 
 The trained XGBoost model is deployed through a REST API using FastAPI.
 
-### API Endpoints
+## API Documentation
 
-| Method | Endpoint | Purpose |
+The FastAPI backend exposes REST endpoints for fraud prediction, model explainability, health monitoring, and data drift analysis.
+
+Base URL:
+
+`https://intelligent-financial-fraud-detection-447a.onrender.com`
+
+Interactive documentation: [FastAPI Swagger UI](https://intelligent-financial-fraud-detection-447a.onrender.com/docs)
+
+| Method | Endpoint | Description |
 |---|---|---|
-| GET | `/` | API welcome/status |
-| GET | `/health` | Application health check |
-| POST | `/predict` | Fraud prediction |
-| GET | `/monitoring/summary` | Prediction and latency summary |
-| GET | `/monitoring/drift` | Data drift analysis |
+| GET | `/` | Returns API status message |
+| GET | `/health` | Checks API health and ML model availability |
+| POST | `/predict` | Predicts transaction fraud probability and risk category |
+| POST | `/explain` | Generates SHAP-based feature explanations |
+| GET | `/monitoring/summary` | Retrieves prediction monitoring statistics |
+| GET | `/monitoring/drift` | Checks feature-level data drift |
+
+### Fraud Prediction Example
+
+```json
+{
+  "fraud_probability": 0.00291,
+  "threshold": 0.942150354385376,
+  "predicted_class": 0,
+  "prediction": "Legitimate",
+  "risk_category": "Low"
+}
+```
+
+### Health Check Response
+
+```json
+{
+  "status": "healthy",
+  "model_loaded": true
+}
+```
 
 ### Interactive API Documentation
 
@@ -279,7 +367,7 @@ http://localhost:8000/docs
 7. Record prediction details and processing latency.
 8. Return the prediction response as JSON.
 
-### Example Prediction Response
+### Fraud Prediction Example (Docker Verification)
 
 ```json
 {
@@ -485,6 +573,31 @@ Open the interactive API documentation:
 ```text
 http://127.0.0.1:8000/docs
 ```
+### 7. Start Streamlit Frontend
+
+Install frontend dependencies:
+
+```bash
+pip install -r frontend/requirements.txt
+```
+
+Configure the backend API URL in `.streamlit/secrets.toml`:
+
+```toml
+API_BASE_URL = "http://localhost:8000"
+```
+
+Start the Streamlit application:
+
+```bash
+streamlit run frontend/streamlit_app.py
+```
+
+The frontend will be available at:
+
+```text
+http://localhost:8501
+```
 
 ## Automated Testing
 
@@ -498,7 +611,7 @@ python -m pytest -v
 
 ### Test Coverage
 
-The 21 automated tests cover:
+The 25 automated tests cover:
 
 - Home endpoint.
 - Health endpoint.
@@ -518,10 +631,10 @@ The 21 automated tests cover:
 ### Latest Test Results
 
 ```text
-21 passed, 1 warning
+25 passed, 1 warning
 ```
 
-All 21 API tests passed in the latest test execution.
+All 25 API tests passed in the latest test execution.
 
 The warning relates to a Starlette TestClient dependency deprecation and did not affect test execution.
 
@@ -535,22 +648,41 @@ intelligent-financial-fraud-detection-mlops/
 │   ├── main.py
 │   └── drift_monitor.py
 │
+├── frontend/
+│   ├── streamlit_app.py
+│   ├── requirements.txt
+│   └── data/
+│       └── demo_transactions.csv
+│
 ├── data/
 │   └── raw/
-│       └── creditcard.csv          # Download separately
+│       └── creditcard.csv              # Download separately
 │
 ├── models/
 │   └── fraud_detection_model.joblib
 │
 ├── monitoring/
 │   ├── reference_data.csv
-│   └── prediction_logs.csv         # Generated at runtime
+│   └── prediction_logs.csv             # Generated at runtime
 │
 ├── notebooks/
 │   └── 01_fraud_detection_professional_clean.ipynb
 │
+├── scripts/
+│   └── create_demo_data.py
+│
+├── images/
+│   ├── fraud_detection_architecture.png
+│   ├── global_shap_beeswarm.png
+│   ├── global_shap_importance.png
+│   └── local_shap_waterfall.png
+│
 ├── test/
 │   └── test_api.py
+│
+├── .github/
+│   └── workflows/
+│       └── tests.yml
 │
 ├── .dockerignore
 ├── .gitignore
@@ -574,7 +706,7 @@ intelligent-financial-fraud-detection-mlops/
 - Integrate MLflow for centralized model and experiment tracking.
 - Implement automated model retraining workflows.
 - Add concept drift and model performance monitoring using verified production labels.
-- Introduce cloud deployment and CI/CD pipelines.
+- Extend the existing GitHub Actions CI workflow with automated deployment.
 - Add authentication, authorization, and API rate limiting.
 - Build a real-time monitoring dashboard.
 - Implement persistent production-grade storage for transaction logs.
